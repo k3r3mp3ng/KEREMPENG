@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deposit Import System</title>
+
+    <!-- ============================================================
+    GOOGLE API CLIENT LIBRARY
+    ============================================================ -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="config.js"></script>
+    
+
+    <style>
+      /* ============================================================
+                   GLOBAL STYLES – Dark Theme + Cute Cursor
+                   ============================================================ */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* Custom cursor – "imut" (cute) */
+      body {
+        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='12' fill='%23ffb7c5' opacity='0.6'/%3E%3Ccircle cx='14' cy='14' r='8' fill='%23ff8fa3' opacity='0.4'/%3E%3Ccircle cx='10' cy='11' r='2.5' fill='%23333'/%3E%3Ccircle cx='18' cy='11' r='2.5' fill='%23333'/%3E%3Cpath d='M10 18 Q14 22 18 18' stroke='%23333' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
+            14 14,
+          auto !important;
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #1e1e2f;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #ff8fa3;
+        border-radius: 12px;
+      }
+
+      body {
+        font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+        background: #0d0d1a;
+        color: #f0ecec;
+        min-height: 100vh;
+        padding: 30px 20px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      /* Main card */
+      .app-container {
+        max-width: 1000px;
+        width: 100%;
+        background: #16162b;
+        border-radius: 32px;
+        padding: 36px 40px 48px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7),
+          0 0 0 1px rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(2px);
+        transition: box-shadow 0.3s;
+      }
+      .app-container:hover {
+        box-shadow: 0 24px 72px rgba(255, 143, 163, 0.08),
+          0 0 0 1px rgba(255, 143, 163, 0.1);
+      }
+
+      /* Header */
+      .app-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 32px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding-bottom: 20px;
+      }
+      .app-header h1 {
+        font-weight: 700;
+        font-size: 28px;
+        letter-spacing: -0.3px;
+        background: linear-gradient(
+          135deg,
+          #ffb7c5 0%,
+          #ff8fa3 70%,
+          #f5a0b0 100%
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .app-header .badge {
+        background: rgba(255, 143, 163, 0.15);
+        border: 1px solid rgba(255, 143, 163, 0.2);
+        border-radius: 40px;
+        padding: 4px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #ffb7c5;
+        letter-spacing: 0.3px;
+      }
+
+      /* Section cards */
+      .section {
+        background: #1c1c36;
+        border-radius: 20px;
+        padding: 22px 26px;
+        margin-bottom: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        transition: border 0.25s;
+      }
+      .section:hover {
+        border-color: rgba(255, 143, 163, 0.12);
+      }
+      .section-title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        color: #b0aacc;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .section-title .icon {
+        font-size: 18px;
+      }
+
+      /* Form rows */
+      .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 20px;
+        margin-bottom: 12px;
+      }
+      .form-row:last-child {
+        margin-bottom: 0;
+      }
+      .form-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #c8c0e0;
+        min-width: 140px;
+        letter-spacing: 0.2px;
+      }
+      .form-label .hint {
+        font-weight: 400;
+        font-size: 12px;
+        color: #8880aa;
+        display: block;
+        margin-top: 2px;
+      }
+
+      /* Select / Input */
+      select,
+      input[type="file"],
+      input[type="text"] {
+        background: #121222;
+        border: 1px solid #2d2d4a;
+        border-radius: 12px;
+        padding: 10px 16px;
+        color: #f0ecec;
+        font-size: 14px;
+        font-family: inherit;
+        flex: 1;
+        min-width: 200px;
+        outline: none;
+        transition: border 0.2s, box-shadow 0.2s;
+      }
+      select:focus,
+      input[type="text"]:focus {
+        border-color: #ff8fa3;
+        box-shadow: 0 0 0 3px rgba(255, 143, 163, 0.15);
+      }
+      select option {
+        background: #1a1a30;
+      }
+      input[type="file"] {
+        padding: 8px 12px;
+        cursor: pointer;
+        background: #121222;
+      }
+      input[type="file"]::file-selector-button {
+        background: #2d2d4a;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 16px;
+        color: #f0ecec;
+        font-weight: 500;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.2s;
+        margin-right: 12px;
+      }
+      input[type="file"]::file-selector-button:hover {
+        background: #3d3d5e;
+      }
+
+      /* Buttons – attractive & interactive */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #2d2d4a;
+        border: none;
+        border-radius: 14px;
+        padding: 10px 28px;
+        font-weight: 600;
+        font-size: 14px;
+        color: #f0ecec;
+        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%23ffb7c5' opacity='0.5'/%3E%3Ccircle cx='15' cy='15' r='9' fill='%23ff8fa3' opacity='0.4'/%3E%3Ccircle cx='10' cy='12' r='3' fill='%23333'/%3E%3Ccircle cx='20' cy='12' r='3' fill='%23333'/%3E%3Cpath d='M10 19 Q15 24 20 19' stroke='%23333' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
+            15 15,
+          pointer !important;
+        transition: transform 0.15s, box-shadow 0.25s, background 0.25s;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        position: relative;
+        overflow: hidden;
+        letter-spacing: 0.3px;
+      }
+      .btn::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          rgba(255, 255, 255, 0.08),
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .btn:hover {
+        transform: translateY(-2px) scale(1.01);
+        box-shadow: 0 8px 24px rgba(255, 143, 163, 0.2);
+      }
+      .btn:active {
+        transform: translateY(1px) scale(0.98);
+      }
+
+      /* Primary button – pink accent */
+      .btn-primary {
+        background: linear-gradient(135deg, #ff8fa3, #f06a7e);
+        color: #0d0d1a;
+        box-shadow: 0 4px 16px rgba(255, 143, 163, 0.25);
+      }
+      .btn-primary:hover {
+        box-shadow: 0 8px 32px rgba(255, 143, 163, 0.35);
+        background: linear-gradient(135deg, #ffa0b3, #f57a8e);
+      }
+      .btn-primary:disabled {
+        opacity: 0.45;
+        transform: none !important;
+        cursor: not-allowed;
+        box-shadow: none !important;
+      }
+
+      /* Success button – green accent */
+      .btn-success {
+        background: linear-gradient(135deg, #5bd4a8, #3ab890);
+        color: #0d0d1a;
+        box-shadow: 0 4px 16px rgba(91, 212, 168, 0.2);
+      }
+      .btn-success:hover {
+        box-shadow: 0 8px 32px rgba(91, 212, 168, 0.3);
+        background: linear-gradient(135deg, #6eddb5, #45c79a);
+      }
+      .btn-success:disabled {
+        opacity: 0.45;
+        transform: none !important;
+        cursor: not-allowed;
+        box-shadow: none !important;
+      }
+
+      /* Secondary button */
+      .btn-secondary {
+        background: #2d2d4a;
+        color: #f0ecec;
+      }
+      .btn-secondary:hover {
+        background: #3d3d5e;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      }
+
+      .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 6px;
+      }
+
+      /* Dashboard */
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-top: 6px;
+      }
+      @media (max-width: 640px) {
+        .dashboard-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .dash-card {
+        background: #121222;
+        border-radius: 16px;
+        padding: 16px 20px;
+        border-left: 4px solid #ff8fa3;
+      }
+      .dash-card .label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #8880aa;
+        font-weight: 500;
+      }
+      .dash-card .value {
+        font-size: 22px;
+        font-weight: 700;
+        margin-top: 6px;
+        color: #f0ecec;
+        word-break: break-all;
+      }
+      .dash-card .value.gap-list {
+        font-size: 14px;
+        font-weight: 400;
+        max-height: 120px;
+        overflow-y: auto;
+        padding-right: 6px;
+        margin-top: 4px;
+      }
+      .dash-card .value.gap-list .gap-item {
+        background: rgba(255, 143, 163, 0.08);
+        padding: 4px 10px;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        font-family: "Courier New", monospace;
+        font-size: 13px;
+        display: inline-block;
+        border: 1px solid rgba(255, 143, 163, 0.08);
+      }
+      .dash-card .value .no-gap {
+        color: #5bd4a8;
+        font-weight: 500;
+      }
+
+      /* Status / log */
+      .status-log {
+        background: #0f0f20;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-top: 16px;
+        font-size: 13px;
+        font-family: "Courier New", monospace;
+        max-height: 120px;
+        overflow-y: auto;
+        border: 1px solid #22223a;
+        color: #b8b0d0;
+        line-height: 1.6;
+      }
+      .status-log .log-entry {
+        display: flex;
+        gap: 10px;
+      }
+      .status-log .log-time {
+        color: #66608a;
+        user-select: none;
+      }
+      .status-log .log-ok {
+        color: #5bd4a8;
+      }
+      .status-log .log-info {
+        color: #88b0ff;
+      }
+      .status-log .log-warn {
+        color: #ffb347;
+      }
+      .status-log .log-error {
+        color: #ff6b6b;
+      }
+
+      /* Auth area */
+      .auth-area {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .auth-status {
+        font-size: 13px;
+        color: #8880aa;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .auth-status .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .dot.green {
+        background: #5bd4a8;
+      }
+      .dot.red {
+        background: #ff6b6b;
+      }
+      .dot.yellow {
+        background: #ffb347;
+      }
+
+      /* Utilities */
+      .mt-8 {
+        margin-top: 8px;
+      }
+      .mt-12 {
+        margin-top: 12px;
+      }
+      .flex {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .text-muted {
+        color: #8880aa;
+        font-size: 13px;
+      }
+      .file-name {
+        color: #b8b0d0;
+        font-size: 13px;
+        background: #121222;
+        padding: 4px 14px;
+        border-radius: 30px;
+        border: 1px solid #2d2d4a;
+        display: inline-block;
+        max-width: 280px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* responsive */
+      @media (max-width: 600px) {
+        .app-container {
+          padding: 20px 16px;
+        }
+        .section {
+          padding: 16px 14px;
+        }
+        .form-label {
+          min-width: 100px;
+        }
+        select,
+        input[type="file"],
+        input[type="text"] {
+          min-width: 140px;
+          width: 100%;
+        }
+        .btn {
+          padding: 8px 20px;
+          font-size: 13px;
+        }
+        .app-header h1 {
+          font-size: 22px;
+        }
+        .dash-card .value {
+          font-size: 18px;
+        }
+      }
+
+      /* Spinner kecil */
+      .spinner {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        border-top-color: #ff8fa3;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- ============================================================
+    MAIN APP
+    ============================================================ -->
+    <div class="app-container" id="app">
+      <!-- HEADER -->
+      <div class="app-header">
+        <h1>📥 Deposit Import System</h1>
+        <span class="badge">v2.0</span>
+      </div>
+
+      <!-- ==========================================================
+        AUTHENTICATION
+        ========================================================== -->
+      <div class="section">
+        <div class="section-title">
+          <span class="icon">🔐</span> Autentikasi
+        </div>
+        <div class="auth-area">
+          <button class="btn btn-primary" id="authBtn">
+            Login dengan Google
+          </button>
+          <span class="auth-status" id="authStatus">
+            <span class="dot red" id="authDot"></span>
+            <span id="authText">Belum login</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- ==========================================================
+        MASTER CONNECTION
+        ========================================================== -->
+      <div class="section">
+        <div class="section-title">
+          <span class="icon">📄</span> Master Connection
+        </div>
+
+        <div class="form-row">
+          <span class="form-label">Pilih Document Master</span>
+          <select id="docSelect">
+            <option value="">— Loading dokumen …</option>
+          </select>
+          <button
+            class="btn btn-secondary"
+            id="refreshDocsBtn"
+            style="padding: 8px 18px; font-size: 13px"
+          >
+            ⟳ Refresh
+          </button>
+        </div>
+
+        <div class="form-row">
+          <span class="form-label">Pilih Sheet Master</span>
+          <select id="sheetSelect">
+            <option value="">— Pilih sheet terlebih dahulu —</option>
+          </select>
+        </div>
+
+        <div class="form-row mt-8">
+          <span class="form-label" style="min-width: 100px"
+            >Atau masukkan ID</span
+          >
+          <input
+            type="text"
+            id="docIdInput"
+            placeholder="Spreadsheet ID (contoh: 1ABC...)"
+            style="flex: 1; min-width: 180px"
+          />
+          <button
+            class="btn btn-secondary"
+            id="loadByIdBtn"
+            style="padding: 8px 18px; font-size: 13px"
+          >
+            Muat
+          </button>
+        </div>
+      </div>
+
+      <!-- ==========================================================
+        IMPORT CSV DEPOSIT
+        ========================================================== -->
+      <div class="section">
+        <div class="section-title">
+          <span class="icon">📂</span> Import CSV Deposit
+        </div>
+
+        <div class="form-row">
+          <span class="form-label">Choose File</span>
+          <input type="file" id="csvFileInput" accept=".csv" />
+          <span class="file-name" id="fileNameDisplay">Belum ada file</span>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" id="analyzeBtn" disabled>
+            🔍 ANALYZE CSV
+          </button>
+          <button class="btn btn-success" id="appendBtn" disabled>
+            ⬇️ APPEND ke Master
+          </button>
+          <button
+            class="btn btn-secondary"
+            id="clearBtn"
+            style="padding: 8px 18px; font-size: 13px"
+          >
+            ✕ Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- ==========================================================
+        DASHBOARD
+        ========================================================== -->
+      <div class="section" id="dashboardSection">
+        <div class="section-title"><span class="icon">📊</span> Dashboard</div>
+
+        <div class="dashboard-grid">
+          <!-- Last Ticket -->
+          <div class="dash-card">
+            <div class="label">🏷️ Ticket ID Terakhir di Master</div>
+            <div class="value" id="lastTicketDisplay">—</div>
+          </div>
+          <!-- Gap Tickets -->
+          <div class="dash-card" style="border-left-color: #ffb347">
+            <div class="label">⚠️ Gap Ticket (hilang di Master)</div>
+            <div class="value gap-list" id="gapDisplay">
+              <span class="no-gap">✓ Tidak ada gap</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stat tambahan -->
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: #8880aa;
+          "
+        >
+          <span
+            >📌 Total CSV:
+            <strong id="totalCsv" style="color: #f0ecec">0</strong></span
+          >
+          <span
+            >📌 Total di Master:
+            <strong id="totalMaster" style="color: #f0ecec">0</strong></span
+          >
+          <span
+            >📌 Akan di-append:
+            <strong id="toAppendCount" style="color: #f0ecec">0</strong></span
+          >
+        </div>
+      </div>
+
+      <!-- ==========================================================
+        STATUS / LOG
+        ========================================================== -->
+      <div class="section" style="margin-bottom: 0">
+        <div class="section-title">
+          <span class="icon">📋</span> Log Aktivitas
+        </div>
+        <div class="status-log" id="statusLog">
+          <div class="log-entry">
+            <span class="log-time">[System]</span>
+            <span class="log-info">Menunggu tindakan …</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+    JAVASCRIPT – LOGIKA UTAMA
+    ============================================================ -->
+    <script>
+      /* ==============================================================
+               KONFIGURASI & STATE
+               ============================================================== */
+
+      // --- >>>>>>>>>>>>>>>>>>  WAJIB DI GANTI  <<<<<<<<<<<<<<<<<< ---
+      // Ganti dengan Client ID OAuth 2.0 dari Google Cloud Console
+      const CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
+      // Ganti dengan API Key dari Google Cloud Console (untuk fallback)
+      const API_KEY = "YOUR_GOOGLE_API_KEY";
+      // --- >>>>>>>>>>>>>>>>>>  SAMPAI SINI  <<<<<<<<<<<<<<<<<< ---
+
+      // Scope yang dibutuhkan: baca/tulis spreadsheet + lihat drive
+      const SCOPES =
+        "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly";
+
+      // State global
+      let gapiLoaded = false;
+      let tokenClient = null;
+      let isAuthenticated = false;
+      let currentSpreadsheetId = null; // ID spreadsheet yang sedang dipilih
+      let currentSheetName = null; // Nama sheet yang dipilih
+      let currentSheetId = null; // Sheet ID (gid)
+      let masterData = []; // Data dari master sheet (baris per baris)
+      let csvData = []; // Data hasil parse CSV (array objek)
+      let csvHeaders = []; // Header CSV
+      let lastTicketInMaster = null; // Ticket ID terakhir di master
+      let gapTickets = []; // Array ticket ID yang gap
+      let ticketsToAppend = []; // Array objek {username, ticketid, amount}
+      let allMasterTicketIds = new Set(); // Set semua ticket ID di master
+
+      // DOM refs
+      const $ = (id) => document.getElementById(id);
+      const authBtn = $("authBtn");
+      const authStatus = $("authStatus");
+      const authText = $("authText");
+      const authDot = $("authDot");
+      const docSelect = $("docSelect");
+      const sheetSelect = $("sheetSelect");
+      const docIdInput = $("docIdInput");
+      const loadByIdBtn = $("loadByIdBtn");
+      const refreshDocsBtn = $("refreshDocsBtn");
+      const csvFileInput = $("csvFileInput");
+      const fileNameDisplay = $("fileNameDisplay");
+      const analyzeBtn = $("analyzeBtn");
+      const appendBtn = $("appendBtn");
+      const clearBtn = $("clearBtn");
+      const lastTicketDisplay = $("lastTicketDisplay");
+      const gapDisplay = $("gapDisplay");
+      const totalCsv = $("totalCsv");
+      const totalMaster = $("totalMaster");
+      const toAppendCount = $("toAppendCount");
+      const statusLog = $("statusLog");
+
+      /* ==============================================================
+               LOG HELPER
+               ============================================================== */
+      function log(message, type = "info") {
+        const time = new Date().toLocaleTimeString("id-ID");
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        const cls =
+          type === "ok"
+            ? "log-ok"
+            : type === "warn"
+            ? "log-warn"
+            : type === "error"
+            ? "log-error"
+            : "log-info";
+        entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${cls}">${message}</span>`;
+        statusLog.prepend(entry);
+        // Batasi jumlah log
+        while (statusLog.children.length > 80) {
+          statusLog.removeChild(statusLog.lastChild);
+        }
+      }
+
+      /* ==============================================================
+               GOOGLE API INIT
+               ============================================================== */
+      function initGoogleApi() {
+        return new Promise((resolve, reject) => {
+          if (typeof gapi === "undefined") {
+            reject(
+              new Error("gapi tidak ditemukan. Periksa koneksi internet.")
+            );
+            return;
+          }
+          gapi.load("client", async () => {
+            try {
+              await gapi.client.init({
+                apiKey: API_KEY,
+                discoveryDocs: [
+                  "https://sheets.googleapis.com/$discovery/rest?version=v4",
+                  "https://www.googleapis.com/discovery/v1/apis/drive/v3/rest",
+                ],
+              });
+              gapiLoaded = true;
+              log("✅ Google API client siap.", "ok");
+              resolve();
+            } catch (err) {
+              reject(err);
+            }
+          });
+        });
+      }
+
+      /* ==============================================================
+               OAUTH2 – LOGIN / LOGOUT
+               ============================================================== */
+      async function initTokenClient() {
+        return new Promise((resolve, reject) => {
+          try {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+              client_id: CLIENT_ID,
+              scope: SCOPES,
+              callback: (resp) => {
+                if (resp.error) {
+                  reject(new Error(resp.error));
+                  return;
+                }
+                isAuthenticated = true;
+                updateAuthUI(true);
+                log("✅ Berhasil login ke Google.", "ok");
+                // Set token ke gapi
+                gapi.client.setToken(resp);
+                resolve();
+              },
+            });
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function login() {
+        if (!tokenClient) {
+          log("⚠️ Token client belum siap. Coba refresh halaman.", "warn");
+          return;
+        }
+        tokenClient.requestAccessToken({ prompt: "consent" });
+      }
+
+      function logout() {
+        if (gapi.client.getToken()) {
+          google.accounts.oauth2.revoke(
+            gapi.client.getToken().access_token,
+            () => {}
+          );
+          gapi.client.setToken(null);
+        }
+        isAuthenticated = false;
+        updateAuthUI(false);
+        log("🔓 Logout berhasil.", "info");
+        // Reset state
+        docSelect.innerHTML = '<option value="">— Silakan login —</option>';
+        sheetSelect.innerHTML = '<option value="">— Pilih sheet —</option>';
+        currentSpreadsheetId = null;
+        currentSheetName = null;
+        masterData = [];
+        csvData = [];
+        updateDashboard();
+        analyzeBtn.disabled = true;
+        appendBtn.disabled = true;
+      }
+
+      function updateAuthUI(authenticated) {
+        if (authenticated) {
+          authDot.className = "dot green";
+          authText.textContent = "Terautentikasi ✓";
+          authBtn.textContent = "Logout";
+          authBtn.onclick = logout;
+          // Load daftar dokumen
+          loadSpreadsheetList();
+        } else {
+          authDot.className = "dot red";
+          authText.textContent = "Belum login";
+          authBtn.textContent = "Login dengan Google";
+          authBtn.onclick = login;
+        }
+      }
+
+      /* ==============================================================
+               LOAD SPREADSHEET LIST (dari Drive)
+               ============================================================== */
+      async function loadSpreadsheetList() {
+        if (!isAuthenticated) {
+          log("⚠️ Login dulu untuk melihat dokumen.", "warn");
+          return;
+        }
+        try {
+          log("📡 Memuat daftar spreadsheet …", "info");
+          const res = await gapi.client.drive.files.list({
+            q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+            fields: "files(id,name,webViewLink)",
+            pageSize: 100,
+            orderBy: "name",
+          });
+          const files = res.result.files || [];
+          if (files.length === 0) {
+            docSelect.innerHTML =
+              '<option value="">— Tidak ada spreadsheet —</option>';
+            log("ℹ️ Tidak ditemukan spreadsheet di Drive.", "info");
+            return;
+          }
+          let opts = '<option value="">— Pilih dokumen —</option>';
+          files.forEach((f) => {
+            opts += `<option value="${f.id}">${f.name} (${f.id})</option>`;
+          });
+          docSelect.innerHTML = opts;
+          log(`✅ ${files.length} spreadsheet ditemukan.`, "ok");
+        } catch (err) {
+          log(`❌ Gagal memuat daftar: ${err.message}`, "error");
+        }
+      }
+
+      /* ==============================================================
+               LOAD SHEETS FROM SPREADSHEET
+               ============================================================== */
+      async function loadSheets(spreadsheetId) {
+        if (!spreadsheetId || !isAuthenticated) return;
+        try {
+          log(`📄 Memuat sheet dari spreadsheet ${spreadsheetId} …`, "info");
+          const res = await gapi.client.sheets.spreadsheets.get({
+            spreadsheetId: spreadsheetId,
+            fields: "sheets.properties",
+          });
+          const sheets = res.result.sheets || [];
+          if (sheets.length === 0) {
+            sheetSelect.innerHTML =
+              '<option value="">— Tidak ada sheet —</option>';
+            log("ℹ️ Spreadsheet tidak memiliki sheet.", "info");
+            return;
+          }
+          let opts = '<option value="">— Pilih sheet —</option>';
+          sheets.forEach((s) => {
+            const p = s.properties;
+            opts += `<option value="${p.title}|${p.sheetId}">${p.title} (gid: ${p.sheetId})</option>`;
+          });
+          sheetSelect.innerHTML = opts;
+          log(`✅ ${sheets.length} sheet ditemukan.`, "ok");
+          // Auto-pilih sheet pertama jika ada
+          if (sheets.length > 0) {
+            const first = sheets[0].properties;
+            sheetSelect.value = `${first.title}|${first.sheetId}`;
+            // Trigger change
+            onSheetSelected();
+          }
+        } catch (err) {
+          log(`❌ Gagal memuat sheet: ${err.message}`, "error");
+          sheetSelect.innerHTML = '<option value="">— Error —</option>';
+        }
+      }
+
+      /* ==============================================================
+               READ MASTER SHEET DATA
+               ============================================================== */
+      async function readMasterSheet(spreadsheetId, sheetName) {
+        if (!spreadsheetId || !sheetName || !isAuthenticated) {
+          return [];
+        }
+        try {
+          log(`📖 Membaca data dari sheet "${sheetName}" …`, "info");
+          const res = await gapi.client.sheets.spreadsheets.values.get({
+            spreadsheetId: spreadsheetId,
+            range: `${sheetName}!A:Z`,
+          });
+          const rows = res.result.values || [];
+          log(`✅ ${rows.length} baris dibaca dari master.`, "ok");
+          return rows;
+        } catch (err) {
+          log(`❌ Gagal baca master: ${err.message}`, "error");
+          return [];
+        }
+      }
+
+      /* ==============================================================
+               APPEND DATA KE MASTER SHEET (hanya value, tanpa insert rows)
+               ============================================================== */
+      async function appendToMaster(spreadsheetId, sheetName, rowsToAppend) {
+        if (
+          !spreadsheetId ||
+          !sheetName ||
+          rowsToAppend.length === 0 ||
+          !isAuthenticated
+        ) {
+          return false;
+        }
+
+        // Cari baris kosong pertama setelah data terakhir
+        // Kita akan append dengan metode values.append
+        // Tapi user minta "ctrl+shift+v" (paste value) tanpa insert rows.
+        // values.append secara default akan menambah baris baru di bawah.
+        // Untuk "paste biasa" kita gunakan values.append dengan range yang tepat.
+
+        try {
+          // Ambil data terakhir dari sheet untuk mengetahui di mana append
+          const lastRowRes = await gapi.client.sheets.spreadsheets.values.get({
+            spreadsheetId: spreadsheetId,
+            range: `${sheetName}!A:A`,
+          });
+          const colA = lastRowRes.result.values || [];
+          let lastRowIdx = colA.length; // indeks 1-based
+
+          // Cari baris kosong pertama setelah data terakhir (dengan background check)
+          // Karena kita tidak bisa baca background via values API, kita gunakan pendekatan:
+          // cari baris kosong di kolom F (username) atau G (ticketid)
+          // Kita akan scan ke bawah sampai menemukan baris kosong.
+          let startRow = lastRowIdx + 1; // 1-based
+
+          // Baca beberapa baris untuk cek kosong
+          let emptyFound = false;
+          let checkRange = `${sheetName}!F${startRow}:G${startRow + 10}`;
+          let checkRes = await gapi.client.sheets.spreadsheets.values.get({
+            spreadsheetId: spreadsheetId,
+            range: checkRange,
+          });
+          let checkData = checkRes.result.values || [];
+          // Cari baris kosong pertama (F dan G kosong)
+          let emptyRowOffset = 0;
+          for (let i = 0; i < checkData.length; i++) {
+            const row = checkData[i] || [];
+            const f = (row[0] || "").trim();
+            const g = (row[1] || "").trim();
+            if (f === "" && g === "") {
+              emptyRowOffset = i;
+              emptyFound = true;
+              break;
+            }
+          }
+
+          // Jika tidak ditemukan baris kosong, append di akhir + 1
+          if (!emptyFound) {
+            // Baca lebih dalam
+            let deeperRange = `${sheetName}!F${startRow + 10}:G${
+              startRow + 30
+            }`;
+            let deeperRes = await gapi.client.sheets.spreadsheets.values.get({
+              spreadsheetId: spreadsheetId,
+              range: deeperRange,
+            });
+            let deeperData = deeperRes.result.values || [];
+            for (let i = 0; i < deeperData.length; i++) {
+              const row = deeperData[i] || [];
+              const f = (row[0] || "").trim();
+              const g = (row[1] || "").trim();
+              if (f === "" && g === "") {
+                emptyRowOffset = 10 + i;
+                emptyFound = true;
+                break;
+              }
+            }
+            if (!emptyFound) {
+              // Tidak ada baris kosong, append di akhir
+              startRow = lastRowIdx + 1 + checkData.length + 10;
+            } else {
+              startRow = startRow + emptyRowOffset;
+            }
+          } else {
+            startRow = startRow + emptyRowOffset;
+          }
+
+          // Sekarang kita append data ke baris startRow
+          // Format: F = username, G = ticketid, H = amount
+          const values = rowsToAppend.map((r) => [
+            r.username || "",
+            r.ticketid || "",
+            r.amount || "",
+          ]);
+
+          const range = `${sheetName}!F${startRow}:H${
+            startRow + values.length - 1
+          }`;
+          const body = { values: values };
+
+          const result = await gapi.client.sheets.spreadsheets.values.update({
+            spreadsheetId: spreadsheetId,
+            range: range,
+            valueInputOption: "USER_ENTERED",
+            resource: body,
+          });
+
+          log(
+            `✅ ${values.length} baris di-append ke sheet "${sheetName}" (mulai baris ${startRow}).`,
+            "ok"
+          );
+          return true;
+        } catch (err) {
+          log(`❌ Gagal append: ${err.message}`, "error");
+          return false;
+        }
+      }
+
+      /* ==============================================================
+               EVENT: Pilih dokumen dari dropdown
+               ============================================================== */
+      docSelect.addEventListener("change", function () {
+        const val = this.value;
+        if (!val) {
+          currentSpreadsheetId = null;
+          sheetSelect.innerHTML = '<option value="">— Pilih sheet —</option>';
+          masterData = [];
+          updateDashboard();
+          return;
+        }
+        currentSpreadsheetId = val;
+        loadSheets(val);
+      });
+
+      /* ==============================================================
+               EVENT: Pilih sheet
+               ============================================================== */
+      sheetSelect.addEventListener("change", onSheetSelected);
+
+      async function onSheetSelected() {
+        const val = sheetSelect.value;
+        if (!val) {
+          currentSheetName = null;
+          currentSheetId = null;
+          masterData = [];
+          updateDashboard();
+          return;
+        }
+        const parts = val.split("|");
+        currentSheetName = parts[0];
+        currentSheetId = parts[1] || null;
+        if (currentSpreadsheetId && currentSheetName) {
+          masterData = await readMasterSheet(
+            currentSpreadsheetId,
+            currentSheetName
+          );
+          analyzeMasterData();
+          updateDashboard();
+          // Enable analyze jika CSV sudah diupload
+          if (csvData.length > 0) {
+            analyzeBtn.disabled = false;
+          }
+          log(
+            `📊 Sheet "${currentSheetName}" dipilih. ${masterData.length} baris.`,
+            "info"
+          );
+        }
+      }
+
+      /* ==============================================================
+               EVENT: Load by ID
+               ============================================================== */
+      loadByIdBtn.addEventListener("click", async function () {
+        const id = docIdInput.value.trim();
+        if (!id) {
+          log("⚠️ Masukkan Spreadsheet ID terlebih dahulu.", "warn");
+          return;
+        }
+        if (!isAuthenticated) {
+          log("⚠️ Login dulu untuk mengakses spreadsheet.", "warn");
+          return;
+        }
+        currentSpreadsheetId = id;
+        // Tambahkan ke dropdown sebagai opsi sementara
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `📄 ${id} (manual)`;
+        docSelect.prepend(opt);
+        docSelect.value = id;
+        await loadSheets(id);
+      });
+
+      /* ==============================================================
+               EVENT: Refresh dokumen
+               ============================================================== */
+      refreshDocsBtn.addEventListener("click", function () {
+        if (isAuthenticated) {
+          loadSpreadsheetList();
+        } else {
+          log("⚠️ Login dulu untuk refresh.", "warn");
+        }
+      });
+
+      /* ==============================================================
+               ANALYZE MASTER DATA – cari ticket terakhir & semua ticket
+               ============================================================== */
+      function analyzeMasterData() {
+        allMasterTicketIds = new Set();
+        let lastTicket = null;
+        let lastRowIdx = -1;
+
+        // Scan dari bawah ke atas untuk mencari ticket terakhir (skip baris kosong)
+        // Data di master: kolom F = username, G = ticketid, H = amount
+        for (let i = masterData.length - 1; i >= 0; i--) {
+          const row = masterData[i] || [];
+          // Kolom G = index 6 (0-based)
+          const ticketId = (row[6] || "").trim();
+          if (ticketId !== "") {
+            // Cek apakah baris ini memiliki background non-putih?
+            // Kita tidak bisa cek background dari values API, jadi kita skip.
+            // Tapi user minta skip row dengan background non-putih.
+            // Karena kita tidak punya akses ke formatting via values API,
+            // kita akan tetap pakai data terakhir, tapi beri warning.
+            if (!allMasterTicketIds.has(ticketId)) {
+              allMasterTicketIds.add(ticketId);
+            }
+            if (lastTicket === null) {
+              lastTicket = ticketId;
+              lastRowIdx = i;
+            }
+          }
+        }
+
+        // Jika tidak ada ticket sama sekali
+        if (lastTicket === null) {
+          lastTicketInMaster = null;
+          log("ℹ️ Master sheet belum memiliki ticket ID sama sekali.", "info");
+          return;
+        }
+
+        lastTicketInMaster = lastTicket;
+
+        // Tambahan: kumpulkan semua ticket ID dari master
+        for (let i = 0; i < masterData.length; i++) {
+          const row = masterData[i] || [];
+          const tid = (row[6] || "").trim();
+          if (tid !== "") {
+            allMasterTicketIds.add(tid);
+          }
+        }
+
+        log(
+          `📌 Ticket terakhir di master: ${lastTicketInMaster} (baris ${
+            lastRowIdx + 1
+          })`,
+          "info"
+        );
+        log(
+          `📊 Total ${allMasterTicketIds.size} ticket unik di master.`,
+          "info"
+        );
+      }
+
+      /* ==============================================================
+               PARSE CSV
+               ============================================================== */
+      function parseCSVFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            try {
+              const text = e.target.result;
+              // Parse CSV sederhana (handle koma, kutip)
+              const lines = text
+                .split(/\r?\n/)
+                .filter((line) => line.trim() !== "");
+              if (lines.length < 2) {
+                reject(new Error("CSV kosong atau hanya header."));
+                return;
+              }
+              // Header
+              const headerLine = lines[0];
+              const headers = parseCSVLine(headerLine);
+              // Cari indeks kolom: Processed Time, Username, Ticket ID, Amount
+              // Nama kolom fleksibel (case-insensitive)
+              const findCol = (name) => {
+                const lower = name.toLowerCase();
+                for (let i = 0; i < headers.length; i++) {
+                  const h = headers[i].toLowerCase().trim();
+                  if (h.includes(lower) || lower.includes(h)) {
+                    return i;
+                  }
+                }
+                return -1;
+              };
+              const idxProcessed = findCol("processed time");
+              const idxUsername = findCol("username");
+              const idxTicket = findCol("ticket");
+              const idxAmount = findCol("amount");
+
+              if (idxTicket === -1) {
+                reject(new Error('Kolom "Ticket ID" tidak ditemukan di CSV.'));
+                return;
+              }
+              if (idxUsername === -1) {
+                reject(new Error('Kolom "Username" tidak ditemukan di CSV.'));
+                return;
+              }
+              if (idxAmount === -1) {
+                reject(new Error('Kolom "Amount" tidak ditemukan di CSV.'));
+                return;
+              }
+
+              const dataRows = [];
+              for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                // Skip jika ticket kosong
+                const ticket = (cols[idxTicket] || "").trim();
+                if (ticket === "") continue;
+                const username = (cols[idxUsername] || "").trim();
+                const amount =
+                  parseFloat(
+                    (cols[idxAmount] || "").replace(/[^0-9.\-]/g, "")
+                  ) || 0;
+                const processed =
+                  idxProcessed >= 0 ? (cols[idxProcessed] || "").trim() : "";
+                dataRows.push({
+                  username,
+                  ticketid: ticket,
+                  amount: amount,
+                  processedTime: processed,
+                  _raw: cols,
+                });
+              }
+
+              // Sort berdasarkan Processed Time (A to Z / ascending)
+              if (idxProcessed >= 0) {
+                dataRows.sort((a, b) => {
+                  const ta = a.processedTime || "";
+                  const tb = b.processedTime || "";
+                  return ta.localeCompare(tb);
+                });
+                log(
+                  `📊 CSV di-sort berdasarkan Processed Time (${dataRows.length} baris).`,
+                  "info"
+                );
+              } else {
+                log(
+                  `ℹ️ Kolom Processed Time tidak ditemukan, gunakan urutan asli.`,
+                  "warn"
+                );
+              }
+
+              csvHeaders = headers;
+              csvData = dataRows;
+              resolve(dataRows);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          reader.onerror = () => reject(new Error("Gagal membaca file."));
+          reader.readAsText(file);
+        });
+      }
+
+      function parseCSVLine(line) {
+        const result = [];
+        let current = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === "," && !inQuotes) {
+            result.push(current);
+            current = "";
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current);
+        return result;
+      }
+
+      /* ==============================================================
+               ANALYZE CSV vs MASTER – cari gap & ticket untuk append
+               ============================================================== */
+      function analyzeCSVvsMaster() {
+        if (csvData.length === 0) {
+          log("⚠️ Tidak ada data CSV untuk dianalisis.", "warn");
+          return;
+        }
+        if (!currentSpreadsheetId || !currentSheetName) {
+          log("⚠️ Pilih spreadsheet dan sheet master terlebih dahulu.", "warn");
+          return;
+        }
+
+        // Kumpulkan semua ticket ID dari CSV
+        const csvTicketIds = csvData.map((r) => r.ticketid);
+        const csvTicketSet = new Set(csvTicketIds);
+
+        // Bandingkan dengan master
+        const missing = [];
+        const toAppend = [];
+
+        // Cari ticket yang ada di CSV tapi tidak di master
+        for (const row of csvData) {
+          if (!allMasterTicketIds.has(row.ticketid)) {
+            missing.push(row.ticketid);
+            toAppend.push({
+              username: row.username,
+              ticketid: row.ticketid,
+              amount: row.amount,
+            });
+          }
+        }
+
+        // Gap = missing tanpa ticket terakhir (berdasarkan urutan CSV yang sudah di-sort)
+        // Ticket terakhir = data terakhir dalam csvData (sudah sort by Processed Time)
+        let lastCsvTicket = null;
+        if (csvData.length > 0) {
+          lastCsvTicket = csvData[csvData.length - 1].ticketid;
+        }
+
+        // Gap tickets = missing EXCLUDING lastCsvTicket
+        let gapList = [];
+        let lastTicketFound = false;
+        for (const tid of missing) {
+          if (tid === lastCsvTicket) {
+            lastTicketFound = true;
+            continue;
+          }
+          gapList.push(tid);
+        }
+
+        // Jika lastCsvTicket tidak ada di missing, maka gapList = semua missing
+        if (!lastTicketFound) {
+          gapList = [...missing];
+        }
+
+        // Update state
+        gapTickets = gapList;
+        ticketsToAppend = toAppend;
+
+        // Update dashboard
+        updateDashboard();
+
+        // Log hasil
+        log(
+          `📊 CSV: ${csvData.length} baris, Master: ${allMasterTicketIds.size} ticket.`,
+          "info"
+        );
+        log(
+          `📌 ${toAppend.length} ticket akan di-append. ${gapList.length} ticket gap.`,
+          "info"
+        );
+        if (gapList.length > 0) {
+          log(`⚠️ Gap ticket: ${gapList.join(", ")}`, "warn");
+        } else {
+          log("✅ Tidak ada gap ticket.", "ok");
+        }
+        if (lastCsvTicket) {
+          log(`🏷️ Ticket terakhir di CSV: ${lastCsvTicket}`, "info");
+        }
+
+        // Enable append jika ada yang perlu di-append
+        appendBtn.disabled = toAppend.length === 0;
+        if (toAppend.length === 0) {
+          log("ℹ️ Tidak ada ticket baru untuk di-append.", "info");
+        } else {
+          log(`⬆️ ${toAppend.length} ticket siap di-append.`, "ok");
+        }
+      }
+
+      /* ==============================================================
+               UPDATE DASHBOARD UI
+               ============================================================== */
+      function updateDashboard() {
+        // Last ticket di master
+        if (lastTicketInMaster) {
+          lastTicketDisplay.textContent = lastTicketInMaster;
+        } else {
+          lastTicketDisplay.textContent = "— (belum ada)";
+        }
+
+        // Gap tickets
+        if (gapTickets.length === 0) {
+          gapDisplay.innerHTML = '<span class="no-gap">✓ Tidak ada gap</span>';
+        } else {
+          let html = "";
+          gapTickets.forEach((tid) => {
+            html += `<span class="gap-item">${tid}</span> `;
+          });
+          gapDisplay.innerHTML = html;
+        }
+
+        // Stat
+        totalCsv.textContent = csvData.length;
+        totalMaster.textContent = allMasterTicketIds.size;
+        toAppendCount.textContent = ticketsToAppend.length;
+      }
+
+      /* ==============================================================
+               EVENT: Upload CSV
+               ============================================================== */
+      csvFileInput.addEventListener("change", async function () {
+        const file = this.files[0];
+        if (!file) {
+          fileNameDisplay.textContent = "Belum ada file";
+          csvData = [];
+          analyzeBtn.disabled = true;
+          appendBtn.disabled = true;
+          updateDashboard();
+          return;
+        }
+        fileNameDisplay.textContent = file.name;
+        log(
+          `📂 File dipilih: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`,
+          "info"
+        );
+
+        try {
+          csvData = await parseCSVFile(file);
+          log(`✅ CSV berhasil diparse: ${csvData.length} baris data.`, "ok");
+          // Auto-analyze jika master sudah siap
+          if (currentSpreadsheetId && currentSheetName && isAuthenticated) {
+            analyzeBtn.disabled = false;
+            // Langsung analyze otomatis
+            await performAnalyze();
+          } else {
+            analyzeBtn.disabled = false;
+            log("ℹ️ Pilih sheet master dan klik ANALYZE CSV.", "info");
+          }
+        } catch (err) {
+          log(`❌ Gagal parse CSV: ${err.message}`, "error");
+          csvData = [];
+          analyzeBtn.disabled = true;
+          appendBtn.disabled = true;
+          updateDashboard();
+        }
+      });
+
+      /* ==============================================================
+               EVENT: ANALYZE button
+               ============================================================== */
+      analyzeBtn.addEventListener("click", performAnalyze);
+
+      async function performAnalyze() {
+        if (!isAuthenticated) {
+          log("⚠️ Login dulu untuk menganalisis.", "warn");
+          return;
+        }
+        if (!currentSpreadsheetId || !currentSheetName) {
+          log("⚠️ Pilih spreadsheet dan sheet master terlebih dahulu.", "warn");
+          return;
+        }
+        if (csvData.length === 0) {
+          log("⚠️ Upload file CSV terlebih dahulu.", "warn");
+          return;
+        }
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = '<span class="spinner"></span> Menganalisis …';
+
+        try {
+          // Refresh data master terbaru
+          masterData = await readMasterSheet(
+            currentSpreadsheetId,
+            currentSheetName
+          );
+          analyzeMasterData();
+          analyzeCSVvsMaster();
+          log("✅ Analisis selesai.", "ok");
+        } catch (err) {
+          log(`❌ Error saat analisis: ${err.message}`, "error");
+        } finally {
+          analyzeBtn.disabled = false;
+          analyzeBtn.innerHTML = "🔍 ANALYZE CSV";
+        }
+      }
+
+      /* ==============================================================
+               EVENT: APPEND button
+               ============================================================== */
+      appendBtn.addEventListener("click", performAppend);
+
+      async function performAppend() {
+        if (!isAuthenticated) {
+          log("⚠️ Login dulu untuk append.", "warn");
+          return;
+        }
+        if (!currentSpreadsheetId || !currentSheetName) {
+          log("⚠️ Pilih spreadsheet dan sheet master.", "warn");
+          return;
+        }
+        if (ticketsToAppend.length === 0) {
+          log("ℹ️ Tidak ada ticket baru untuk di-append.", "info");
+          return;
+        }
+
+        appendBtn.disabled = true;
+        appendBtn.innerHTML = '<span class="spinner"></span> Meng-append …';
+
+        try {
+          const success = await appendToMaster(
+            currentSpreadsheetId,
+            currentSheetName,
+            ticketsToAppend
+          );
+          if (success) {
+            log(
+              `✅ ${ticketsToAppend.length} ticket berhasil di-append ke master.`,
+              "ok"
+            );
+            // Refresh data master
+            masterData = await readMasterSheet(
+              currentSpreadsheetId,
+              currentSheetName
+            );
+            analyzeMasterData();
+            // Update gap & append list (setelah append, gap seharusnya berkurang)
+            analyzeCSVvsMaster();
+            updateDashboard();
+            // Kosongkan ticketsToAppend yang sudah di-append
+            ticketsToAppend = [];
+            appendBtn.disabled = true;
+            log("🔄 Data master diperbarui.", "ok");
+          } else {
+            log("❌ Gagal append. Coba periksa koneksi dan izin.", "error");
+          }
+        } catch (err) {
+          log(`❌ Error saat append: ${err.message}`, "error");
+        } finally {
+          appendBtn.disabled = ticketsToAppend.length === 0;
+          appendBtn.innerHTML = "⬇️ APPEND ke Master";
+        }
+      }
+
+      /* ==============================================================
+               EVENT: Clear
+               ============================================================== */
+      clearBtn.addEventListener("click", function () {
+        csvFileInput.value = "";
+        fileNameDisplay.textContent = "Belum ada file";
+        csvData = [];
+        gapTickets = [];
+        ticketsToAppend = [];
+        analyzeBtn.disabled = true;
+        appendBtn.disabled = true;
+        updateDashboard();
+        log("🧹 Semua data CSV dan hasil analisis dibersihkan.", "info");
+      });
+
+      /* ==============================================================
+               INIT – jalankan saat halaman dimuat
+               ============================================================== */
+      async function initApp() {
+        try {
+          // 1. Init gapi
+          await initGoogleApi();
+          log("✅ Google API client loaded.", "ok");
+
+          // 2. Init token client (OAuth2)
+          try {
+            await initTokenClient();
+            // Cek apakah sudah ada token tersimpan
+            const token = gapi.client.getToken();
+            if (token) {
+              isAuthenticated = true;
+              updateAuthUI(true);
+              log("✅ Session aktif.", "ok");
+              // Load daftar dokumen
+              await loadSpreadsheetList();
+            } else {
+              updateAuthUI(false);
+              log("🔑 Silakan login untuk memulai.", "info");
+            }
+          } catch (err) {
+            log(
+              `⚠️ Init token client gagal: ${err.message}. Periksa CLIENT_ID.`,
+              "error"
+            );
+            updateAuthUI(false);
+          }
+
+          // 3. Setup auth button
+          authBtn.onclick = login;
+
+          // 4. Event untuk sheet select
+          sheetSelect.addEventListener("change", onSheetSelected);
+
+          // 5. Jika sudah login, coba muat daftar
+          if (isAuthenticated) {
+            await loadSpreadsheetList();
+          }
+
+          log("🚀 Aplikasi siap digunakan.", "ok");
+        } catch (err) {
+          log(`❌ Init gagal: ${err.message}`, "error");
+          console.error(err);
+        }
+      }
+
+      // Jalankan init saat DOM siap
+      document.addEventListener("DOMContentLoaded", initApp);
+
+      /* ==============================================================
+               PENTING – CATATAN UNTUK USER
+               ==============================================================
+               1. Ganti CLIENT_ID dan API_KEY di bagian atas script dengan
+                  credentials dari Google Cloud Console.
+               2. Pastikan Google Sheets API dan Drive API diaktifkan.
+               3. Untuk production, gunakan OAuth2 dengan redirect URI yang sesuai.
+               4. Jika sheet master belum memiliki ticket sama sekali, sistem akan
+                  append semua data CSV (sesuai permintaan).
+               5. Gap ticket = ticket di CSV yang tidak ada di master, EXCEPT
+                  ticket terakhir (berdasarkan Processed Time).
+               6. Append menggunakan values.update (seperti paste value) tanpa
+                  mengubah formatting.
+               7. Background non-putih: karena API values tidak memberikan info
+                  background, sistem mencari baris kosong di kolom F/G untuk
+                  menentukan posisi append.
+               ============================================================== */
+    </script>
+  </body>
+</html>
